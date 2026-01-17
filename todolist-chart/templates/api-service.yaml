@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "todolist.api.serviceName" . }}
+  labels:
+    {{- include "todolist.api.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.apiServiceType }}
+  ports:
+    - port: {{ .Values.api.port }}
+      targetPort: http
+      name: http
+  selector:
+    {{- include "todolist.api.selectorLabels" . | nindent 4 }}

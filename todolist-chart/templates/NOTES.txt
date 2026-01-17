@@ -1,0 +1,43 @@
+========================================================================
+  TODOLIST DEPLOYED SUCCESSFULLY!
+========================================================================
+
+Release: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+
+========================================================================
+  ACCESS THE APPLICATION
+========================================================================
+{{- if .Values.ingress.enabled }}
+
+Ingress is enabled. To access:
+
+  kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8080:80
+  
+  Then open: http://localhost:8080
+
+{{- else }}
+
+Port forward to frontend:
+
+  kubectl port-forward svc/{{ include "todolist.frontend.serviceName" . }} 8080:{{ .Values.frontend.port }}
+  
+  Then open: http://localhost:8080
+
+{{- end }}
+
+========================================================================
+  VERIFY DEPLOYMENT
+========================================================================
+
+  kubectl get pods
+  kubectl get svc
+  kubectl get ingress
+
+========================================================================
+  UNINSTALL
+========================================================================
+
+  helm uninstall {{ .Release.Name }}
+
+========================================================================

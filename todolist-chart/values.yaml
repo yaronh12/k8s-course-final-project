@@ -1,0 +1,73 @@
+# Todolist Helm Chart - values.yaml
+
+# Replicas
+frontendReplicas: 1
+apiReplicas: 1
+
+# Service types
+frontendServiceType: LoadBalancer
+apiServiceType: LoadBalancer
+
+# Environment variables
+env:
+  user: "yaron-hod"
+  mysqlHost: ""  # Auto-detected if empty
+  apiBaseUrl: "/api/todos"
+
+# Secret (REQUIRED)
+secret:
+  rootPassword: ""  # Set via --set secret.rootPassword=<password>
+
+# Image pull secrets for private registries
+imagePullSecrets: []
+
+# Frontend configuration
+frontend:
+  image:
+    repository: ghcr.io/bennyro-mta/todolist-vue
+    tag: "1.2"
+    pullPolicy: Always
+  port: 8080
+  probes:
+    liveness:
+      path: /
+      initialDelaySeconds: 30
+      periodSeconds: 10
+    readiness:
+      path: /
+      initialDelaySeconds: 5
+      periodSeconds: 5
+
+# API configuration
+api:
+  image:
+    repository: ghcr.io/bennyro-mta/todos-api
+    tag: "1.2"
+    pullPolicy: Always
+  port: 8080
+  probes:
+    liveness:
+      initialDelaySeconds: 30
+      periodSeconds: 10
+    readiness:
+      initialDelaySeconds: 5
+      periodSeconds: 5
+
+# MariaDB configuration
+mariadb:
+  image:
+    repository: mariadb
+    tag: "10.11"
+    pullPolicy: IfNotPresent
+  port: 3306
+  database: "todolist"
+  persistence:
+    storageClass: ""
+    size: 1Gi
+    accessMode: ReadWriteOnce
+
+# Ingress configuration
+ingress:
+  enabled: true
+  className: nginx
+  host: ""

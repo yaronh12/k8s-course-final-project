@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "todolist.fullname" . }}-api
+  labels:
+    {{- include "todolist.api.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.apiReplicas }}
+  selector:
+    matchLabels:
+      {{- include "todolist.api.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "todolist.api.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        - name: wait-for-mariadb
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for MariaDB to be ready..."
+              until nc -z {{ include "todolist.mariadb.serviceName" . }} {{ .Values.mariadb.port }}; do
+                echo "MariaDB is not ready yet. Retrying in 2 seconds..."
+                sleep 2
+              done
+              echo "MariaDB is ready!"
+      containers:
+        - name: api
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.api.port }}
+          env:
+            - name: USER
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "todolist.fullname" . }}-config
+                  key: USER
+            - name: MYSQL_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "todolist.fullname" . }}-config
+                  key: MYSQL_HOST
+            - name: MYSQL_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "todolist.fullname" . }}-config
+                  key: MYSQL_USER
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "todolist.fullname" . }}-secret
+                  key: mariadb-root-password
+            - name: MYSQL_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "todolist.fullname" . }}-config
+                  key: MYSQL_DB
+            - name: MYSQL_TABLE
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ include "todolist.fullname" . }}-config
+                  key: MYSQL_TABLE
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: {{ .Values.api.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.api.probes.liveness.periodSeconds }}
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: {{ .Values.api.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.api.probes.readiness.periodSeconds }}

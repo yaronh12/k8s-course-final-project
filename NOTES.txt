@@ -1,0 +1,49 @@
+========================================================================
+  TODOLIST HELM CHART
+========================================================================
+Student: Yaron Hod
+Chart: oci://ghcr.io/yaronh12/todolist/todolist
+
+========================================================================
+  INSTALLATION (Mac, Linux, Windows WSL)
+========================================================================
+
+1. Start Minikube:
+   minikube start --driver=docker --memory=4096 --cpus=2
+
+2. Enable ingress:
+   minikube addons enable ingress
+   kubectl get pods -n ingress-nginx -w  # Wait for controller to be Running
+
+3. Install the Helm chart:
+   helm install my-release oci://ghcr.io/yaronh12/todolist/todolist \
+     --set secret.rootPassword=testpassword123
+
+4. Wait for pods:
+   kubectl get pods -w
+   # All 3 pods should show Running 1/1
+
+5. Access the application:
+   kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8080:80
+   Open: http://localhost:8080
+
+========================================================================
+  CONFIGURABLE VALUES
+========================================================================
+frontendReplicas      - Frontend replicas (default: 1)
+apiReplicas           - API replicas (default: 1)
+frontendServiceType   - Frontend service type (default: LoadBalancer)
+apiServiceType        - API service type (default: LoadBalancer)
+env.user              - User name in app (default: yaron-hod)
+env.mysqlHost         - MySQL host (default: auto)
+env.apiBaseUrl        - API URL (default: /api/todos)
+secret.rootPassword   - MariaDB password (REQUIRED, any value)
+ingress.enabled       - Enable ingress (default: true)
+
+========================================================================
+  CLEANUP
+========================================================================
+helm uninstall my-release
+kubectl delete pvc -l app.kubernetes.io/instance=my-release
+
+========================================================================
